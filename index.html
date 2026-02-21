@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="author" content="Ustym Ukhman (WASM), id Software (Original)">
+    <meta name="theme-color" content="#00CC00">
+    <meta name="msapplication-TileColor" content="#00CC00">
+    <meta name="keywords" content="DOOM,WebAssembly,IPFS,IPVM,Decentralized,P2P,Blockchain,Gaming">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    
+    <!-- IPFS/IPVM Metadata -->
+    <meta name="ipfs-hash" content="" id="ipfs-hash-meta">
+    <meta name="ipvm-runtime" content="wasm">
+    <meta name="ipvm-version" content="1.0.0">
+    <meta name="distributed-app" content="true">
+    <meta name="p2p-enabled" content="true">
+    
+    <title>DOOM WASM - IPFS/IPVM Decentralized</title>
+
+    <link rel="stylesheet" type="text/css" href="./index.css" />
+    <script type="text/javascript" src="./index.js"></script>
+    
+    <!-- IPFS/IPVM Bootstrap -->
+    <script>
+      // Detect IPFS environment and set base paths
+      window.IPFS_MODE = window.location.protocol === 'ipfs:' || 
+                         window.location.hostname.includes('ipfs') ||
+                         window.location.pathname.includes('/ipfs/');
+      
+      if (window.IPFS_MODE) {
+        console.log('🌐 Running in IPFS/IPVM mode');
+        // Set IPFS-specific configurations
+        window.IPFS_BASE = window.location.origin + window.location.pathname.split('/').slice(0, -1).join('/');
+      }
+    </script>
+  </head>
+
+  <body>
+    <canvas id="doom"></canvas>
+
+    <div id="loader">
+      <span>Loading...</span>
+      <span id="progress">0.0%</span>
+    </div>
+
+    <button id="fullscreen">Fullscreen</button>
+
+    <div id="preview">
+      <div data-game="1" class="doom one" role="button" tabindex="0" aria-label="Start FreeDOOM Phase 1">
+        <div class="title">FreeDOOM Phase 1</div>
+        <div class="subtitle">Campaign episodes 1-4</div>
+        <div class="cta">Click to Start</div>
+      </div>
+      <div data-game="2" class="doom two" role="button" tabindex="0" aria-label="Start FreeDOOM Phase 2">
+        <div class="title">FreeDOOM Phase 2</div>
+        <div class="subtitle">32-level campaign</div>
+        <div class="cta">Click to Start</div>
+      </div>
+    </div>
+  </body>
+</html>

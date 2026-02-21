@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeDOOM WASM Multiplayer - Privateness Network Crypto Wagering (100% FOSS)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #ff0000;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        .game-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            position: relative;
+        }
+        
+        #canvas {
+            display: block;
+            margin: 0 auto;
+            border: 2px solid #00ff00;
+            background: #000;
+            width: 90vw;
+            height: 67.5vw;
+            max-width: 1200px;
+            max-height: 900px;
+            image-rendering: pixelated;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: #1a1a1a;
+            border-left: 2px solid #ff0000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .panel {
+            margin-bottom: 20px;
+            border: 1px solid #ff0000;
+            padding: 15px;
+            background: #0a0a0a;
+        }
+        
+        .panel h3 {
+            color: #ff6666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+        
+        .wallet-section {
+            text-align: center;
+        }
+        
+        .wallet-connected {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .balance {
+            color: #00ff00;
+            font-weight: bold;
+        }
+        
+        .wager-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .wager-input {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        input[type="number"] {
+            background: #000;
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            padding: 5px;
+            width: 80px;
+            font-family: inherit;
+        }
+        
+        button {
+            background: #ff0000;
+            color: #000;
+            border: none;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+        
+        button:hover {
+            background: #ff6666;
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        
+        .multiplayer-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .join-input {
+            display: flex;
+            gap: 5px;
+        }
+        
+        input[type="text"] {
+            background: #000;
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            padding: 5px;
+            flex: 1;
+            font-family: inherit;
+            font-size: 10px;
+        }
+        
+        .player-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            border-bottom: 1px solid #333;
+            font-size: 11px;
+        }
+        
+        .player-name {
+            color: #00ff00;
+        }
+        
+        .player-health {
+            color: #ffff00;
+        }
+        
+        .player-frags {
+            color: #ff6666;
+        }
+        
+        .status {
+            font-size: 11px;
+            color: #888;
+            margin-top: 10px;
+            padding: 5px;
+            background: #000;
+            border: 1px solid #333;
+        }
+        
+        .wager-info {
+            font-size: 12px;
+        }
+        
+        .wager-info p {
+            margin: 5px 0;
+        }
+        
+        .match-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 11px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 5px;
+            border: 1px solid #333;
+        }
+        
+        .stat-value {
+            color: #00ff00;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .controls-help {
+            font-size: 10px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff0000;
+            font-size: 24px;
+            text-align: center;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .blink {
+            animation: blink 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-area">
+            <canvas id="canvas" width="800" height="600"></canvas>
+            <button type="button" id="exit-game" onclick="exitGame()" style="position: absolute; top: 10px; right: 10px; z-index: 1000; background: #ff0000; color: white; border: none; padding: 10px; cursor: pointer; display: none;">EXIT GAME</button>
+            <div id="loading-screen">
+                <div class="loading-content">
+                    <h2>🔥 DOOM WASM Loading...</h2>
+                    <div class="loading-bar">
+                        <div class="loading-progress"></div>
+                    </div>
+                    <p>Initializing FreeDOOM assets...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <!-- Execution Console -->
+            <div class="panel" style="background: #1a1a1a; border: 2px solid #00ff00; height: 200px;">
+                <h3>🖥️ Execution Console</h3>
+                <div id="console" style="font-family: monospace; font-size: 10px; color: #00ff00; height: 160px; overflow-y: auto; background: #000; padding: 5px; border: 1px solid #333;">
+                    FreeDOOM WASM Loading...<br>
+                    Resolution: 800x600<br>
+                    Engine: PrBoom v2.5.0<br>
+                </div>
+            </div>
+            
+            <!-- Privateness Network Wallets -->
+            <div class="panel">
+                <h3>🏛️ Privateness Network</h3>
+                <div id="wallet-status" class="wallet-section">
+                    <div class="wallet-buttons">
+                        <button type="button" onclick="privateness.connectWallet('ness')">Connect NESS</button>
+                        <button type="button" onclick="privateness.connectWallet('nch')">Connect NCH</button>
+                        <button type="button" onclick="privateness.connectWallet('emc')">Connect EMC</button>
+                        <button type="button" onclick="privateness.connectWallet('btc')">Connect BTC</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Coin Wagering Section -->
+            <div class="panel">
+                <h3>🎯 Coin Wagering</h3>
+                <div class="wager-controls">
+                    <div class="wager-input">
+                        <input type="number" id="wager-amount" placeholder="1.0" step="0.1" min="0.1" value="1.0">
+                        <select id="wager-coin">
+                            <option value="ness">NESS</option>
+                            <option value="nch">NCH</option>
+                            <option value="emc">EMC</option>
+                            <option value="btc">BTC</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="createWageredMatch()">Create Wagered Match</button>
+                    <button type="button" onclick="joinWageredMatch()">Join Wagered Match</button>
+                </div>
+                <div id="current-wager"></div>
+            </div>
+            
+            <!-- Multiplayer Section -->
+            <div class="panel">
+                <h3>🔗 Multiplayer</h3>
+                <div class="multiplayer-controls">
+                    <button type="button" onclick="hostFreeMatch()">Host Free Match</button>
+                    <div class="join-input">
+                        <input type="text" id="host-id" placeholder="Host ID">
+                        <button type="button" onclick="joinMatch()">Join</button>
+                    </div>
+                    <div class="status" id="multiplayer-status">
+                        Disconnected
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Players Section -->
+            <div class="panel">
+                <h3>👥 Players</h3>
+                <div id="player-list" class="player-list">
+                    <div class="player-item">
+                        <span class="player-name">No players</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Match Stats -->
+            <div class="panel">
+                <h3>📊 Match Stats</h3>
+                <div class="match-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="kills">0</span>
+                        <span>Kills</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="deaths">0</span>
+                        <span>Deaths</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="ping">0</span>
+                        <span>Ping</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="fps">60</span>
+                        <span>FPS</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controls -->
+            <div class="panel">
+                <h3>🎮 Controls</h3>
+                <div class="controls-help">
+                    <strong>Movement:</strong><br>
+                    WASD - Move<br>
+                    Mouse - Look/Turn<br>
+                    Click - Shoot<br>
+                    Space - Use/Open<br>
+                    Shift - Run<br>
+                    Ctrl - Strafe<br>
+                    Tab - Map<br>
+                    <br>
+                    <strong>Weapons:</strong><br>
+                    1-7 - Select weapon<br>
+                    <br>
+                    <strong>Multiplayer:</strong><br>
+                    T - Chat<br>
+                    F11 - Fullscreen
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load dependencies -->
+    <script src="https://unpkg.com/peerjs@1.5.0/dist/peerjs.min.js"></script>
+    <script src="src/privateness-wager.js"></script>
+    <script>
+        let doomMultiplayer;
+        let gameCanvas;
+        let gameContext;
+        let gameRunning = false;
+        let currentMatch = null;
+        let selectedCoin = 'NESS';
+        let wagerAmount = 1;
+        
+        // Console output redirection
+        const consoleDiv = document.getElementById('console');
+        const originalLog = console.log;
+        const originalWarn = console.warn;
+        const originalError = console.error;
+        
+        function addToConsole(message, type = 'log') {
+            const color = type === 'error' ? '#ff6666' : type === 'warn' ? '#ffff66' : '#00ff00';
+            consoleDiv.innerHTML += `<span style="color: ${color}">${message}</span><br>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        
+        // Exit game function
+        function exitGame() {
+            console.log('🚪 Exiting DOOM...');
+            addToConsole('🚪 Exiting game...');
+            
+            try {
+                // Stop the main loop
+                if (Module && Module.pauseMainLoop) {
+                    Module.pauseMainLoop();
+                }
+                
+                // Cancel animation frame
+                if (window.requestAnimationFrame) {
+                    let id = window.requestAnimationFrame(function(){});
+                    window.cancelAnimationFrame(id);
+                }
+                
+                // Clear canvas
+                const canvas = document.getElementById('canvas');
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                }
+                
+                // Force terminate after short delay
+                setTimeout(() => {
+                    window.location.reload();
+                }, 100);
+                
+            } catch (e) {
+                console.log('Exit error (forcing reload):', e);
+                window.location.reload();
+            }
+        }
+        
+        // Add console output redirection with audio error filtering
+        const originalConsoleLog = console.log;
+        const originalConsoleWarn = console.warn;
+        const originalConsoleError = console.error;
+        
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            const message = args.join(' ');
+            if (!message.includes('.wav') && !message.includes('.mp3') && !message.includes('audio')) {
+                addToConsole(message, 'info');
+            }
+        };
+        
+        console.warn = function(...args) {
+            originalConsoleWarn.apply(console, args);
+            const message = args.join(' ');
+            if (!message.includes('.wav') && !message.includes('.mp3') && !message.includes('audio')) {
+                addToConsole(' ' + message, 'warn');
+            }
+        };
+        
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            const message = args.join(' ');
+            if (!message.includes('.wav') && !message.includes('.mp3') && !message.includes('audio')) {
+                addToConsole(' ' + message, 'error');
+            }
+        };
+        
+        // Configure DOOM Module before loading
+        var Module = {
+            canvas: (() => {
+                var canvas = document.getElementById('canvas');
+                // Set fixed resolution and ensure context
+                canvas.width = 800;
+                canvas.height = 600;
+                
+                // Force canvas context creation
+                var ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    console.error('Failed to get 2D context');
+                    // Try WebGL context as fallback
+                    ctx = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                }
+                
+                canvas.addEventListener('webglcontextlost', (e) => {
+                    alert('WebGL context lost. You will need to reload the page.');
+                    e.preventDefault();
+                }, false);
+                
+                console.log('Canvas context initialized:', ctx ? 'SUCCESS' : 'FAILED');
+                return canvas;
+            })(),
+            locateFile: function(path, prefix) {
+                console.log('locateFile called with path:', path, 'prefix:', prefix);
+                // Override WAD file to use FreeDOOM
+                if (path === 'doom1.wad' || path.endsWith('doom1.wad')) {
+                    console.log('🆓 OVERRIDE: Loading FreeDOOM Phase 1 instead of shareware DOOM');
+                    addToConsole('🆓 Loading FreeDOOM Phase 1');
+                    return 'freedoom1.wad';
+                }
+                if (path === 'doom2.wad' || path.endsWith('doom2.wad')) {
+                    console.log('🆓 OVERRIDE: Loading FreeDOOM Phase 2');
+                    addToConsole('🆓 Loading FreeDOOM Phase 2');
+                    return 'freedoom2.wad';
+                }
+                // Suppress audio file errors
+                if (path.includes('.mp3') || path.includes('.wav')) {
+                    console.log('Audio file requested (ignoring):', path);
+                    return null; // Return null for missing audio files
+                }
+                return prefix + path;
+            },
+            setStatus: (text) => {
+                console.log('DOOM Status:', text);
+                if (text.includes('Running...')) {
+                    document.getElementById('loading-screen').style.display = 'none';
+                    document.getElementById('exit-game').style.display = 'block';
+                    addToConsole('');
+                }
+                addToConsole('Status: ' + text);
+            },
+            totalDependencies: 0,
+            monitorRunDependencies: (left) => {
+                console.log('DOOM dependencies remaining:', left);
+            }
+        };
+        
+        // Initialize wagering system
+        initWagering();
+        
+        // Initialize multiplayer system
+        async function initMultiplayer() {
+            try {
+                doomMultiplayer = new DoomMultiplayer();
+                console.log('🎮 Multiplayer system initialized');
+                
+                // Get the DOOM canvas
+                gameCanvas = document.getElementById('canvas');
+                gameContext = gameCanvas.getContext('2d');
+                
+                // Loading screen will be hidden by DOOM status callback
+                
+            } catch (error) {
+                console.error('Failed to initialize multiplayer:', error);
+                document.getElementById('loading').innerHTML = 
+                    '<div style="color: #ff6666;">MULTIPLAYER INIT FAILED</div>';
+            }
+        }
+        
+        function startGameLoop() {
+            gameRunning = true;
+            console.log('🎮 Game loop started - DOOM + Multiplayer active');
+            
+            function gameLoop() {
+                if (!gameRunning) return;
+                
+                // DOOM WASM handles the main rendering
+                // We just overlay multiplayer elements
+                
+                // Update multiplayer state
+                if (doomMultiplayer) {
+                    updateMultiplayerGame();
+                    drawMultiplayerOverlay();
+                }
+                
+                requestAnimationFrame(gameLoop);
+            }
+            
+            gameLoop();
+        }
+        
+        function drawMultiplayerOverlay() {
+            if (!gameContext || !doomMultiplayer) return;
+            
+            // Save context state
+            gameContext.save();
+            
+            // Draw player indicators (overlay on DOOM)
+            if (doomMultiplayer.gameState.players.size > 0) {
+                doomMultiplayer.gameState.players.forEach((player, id) => {
+                    drawPlayerIndicator(player);
+                });
+            }
+            
+            // Draw multiplayer HUD
+            drawMultiplayerHUD();
+            
+            // Restore context state
+            gameContext.restore();
+        }
+        
+        function drawMultiplayerHUD() {
+            // Draw multiplayer status overlay
+            gameContext.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            gameContext.fillRect(10, 10, 200, 60);
+            
+            gameContext.fillStyle = '#ff0000';
+            gameContext.font = '12px monospace';
+            gameContext.fillText('MULTIPLAYER ACTIVE', 15, 25);
+            
+            if (doomMultiplayer.gameState.wager) {
+                gameContext.fillStyle = '#ffff00';
+                gameContext.fillText(`Wager: ${doomMultiplayer.gameState.wager.amount} ${doomMultiplayer.gameState.wager.coin}`, 15, 40);
+            }
+            
+            gameContext.fillStyle = '#00ff00';
+            gameContext.fillText(`Players: ${doomMultiplayer.gameState.players.size}`, 15, 55);
+        }
+        
+        function drawPlayerIndicator(player) {
+            // Draw player name tags above players in DOOM
+            const x = player.x || 100;
+            const y = player.y || 100;
+            
+            gameContext.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            gameContext.fillRect(x - 30, y - 25, 60, 15);
+            
+            gameContext.fillStyle = player.id === doomMultiplayer.playerId ? '#00ff00' : '#ff6666';
+            gameContext.font = '10px monospace';
+            gameContext.textAlign = 'center';
+            gameContext.fillText(player.name || player.id.substr(0, 8), x, y - 15);
+            
+            // Draw health indicator
+            gameContext.fillStyle = '#ff0000';
+            gameContext.fillRect(x - 25, y - 10, 50, 3);
+            gameContext.fillStyle = '#00ff00';
+            gameContext.fillRect(x - 25, y - 10, (player.health / 100) * 50, 3);
+        }
+        
+        function updateMultiplayerGame() {
+            // Update bullets
+            doomMultiplayer.gameState.bullets = doomMultiplayer.gameState.bullets.filter(bullet => {
+                bullet.x += bullet.dx * 5;
+                bullet.y += bullet.dy * 5;
+                
+                // Remove bullets that go off screen
+                return bullet.x > 0 && bullet.x < gameCanvas.width && 
+                       bullet.y > 0 && bullet.y < gameCanvas.height;
+            });
+        }
+        
+        // Multiplayer functions
+        async function createWageredMatch() {
+            const amount = parseFloat(document.getElementById('wager-amount').value);
+            const coin = document.getElementById('wager-coin').value;
+            
+            if (!amount || amount <= 0) {
+                alert('Enter a valid wager amount');
+                return;
+            }
+            
+            try {
+                const matchId = 'match_' + Date.now();
+                await privateness.createWager(matchId, amount, coin);
+                const hostId = doomMultiplayer.hostMatch(amount);
+                
+                document.getElementById('multiplayer-status').textContent = 
+                    `Hosting wagered match: ${amount} ${coin.toUpperCase()} - ID: ${hostId}`;
+                    
+            } catch (error) {
+                alert('Failed to create wagered match: ' + error.message);
+            }
+        }
+        
+        async function joinWageredMatch() {
+            const hostId = document.getElementById('host-id').value;
+            const amount = parseFloat(document.getElementById('wager-amount').value);
+            const coin = document.getElementById('wager-coin').value;
+            
+            if (!hostId) {
+                alert('Enter host ID');
+                return;
+            }
+            
+            try {
+                await privateness.joinWager(hostId, amount, coin);
+                await doomMultiplayer.joinMatch(hostId, amount);
+                
+            } catch (error) {
+                alert('Failed to join wagered match: ' + error.message);
+            }
+        }
+        
+        function hostFreeMatch() {
+            const hostId = doomMultiplayer.hostMatch(0);
+            document.getElementById('multiplayer-status').textContent = 
+                `Hosting free match - ID: ${hostId}`;
+        }
+        
+        async function joinMatch() {
+            const hostId = document.getElementById('host-id').value;
+            if (!hostId) {
+                alert('Enter host ID');
+                return;
+            }
+            
+            try {
+                await doomMultiplayer.joinMatch(hostId, 0);
+            } catch (error) {
+                alert('Failed to join match: ' + error.message);
+            }
+        }
+        
+        // Input handling
+        const keys = {};
+        let mouseX = 0, mouseY = 0;
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            handleInput();
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        gameCanvas.addEventListener('mousemove', (e) => {
+            const rect = gameCanvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+        
+        gameCanvas.addEventListener('click', (e) => {
+            if (doomMultiplayer && doomMultiplayer.gameState.players.has(doomMultiplayer.playerId)) {
+                const player = doomMultiplayer.gameState.players.get(doomMultiplayer.playerId);
+                const dx = (mouseX - player.x) / 100;
+                const dy = (mouseY - player.y) / 100;
+                
+                doomMultiplayer.shoot(player.x, player.y, dx, dy);
+            }
+        });
+        
+        function handleInput() {
+            if (!doomMultiplayer || !doomMultiplayer.gameState.players.has(doomMultiplayer.playerId)) {
+                return;
+            }
+            
+            const player = doomMultiplayer.gameState.players.get(doomMultiplayer.playerId);
+            let moved = false;
+            
+            if (keys['KeyW']) {
+                player.y -= 3;
+                moved = true;
+            }
+            if (keys['KeyS']) {
+                player.y += 3;
+                moved = true;
+            }
+            if (keys['KeyA']) {
+                player.x -= 3;
+                moved = true;
+            }
+            if (keys['KeyD']) {
+                player.x += 3;
+                moved = true;
+            }
+            
+            // Keep player in bounds
+            player.x = Math.max(60, Math.min(gameCanvas.width - 60, player.x));
+            player.y = Math.max(60, Math.min(gameCanvas.height - 60, player.y));
+            
+            if (moved) {
+                doomMultiplayer.updatePlayerPosition(player.x, player.y, 0, 'pistol');
+            }
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🎮 Initializing DOOM Multiplayer...');
+            initMultiplayer();
+        });
+    </script>
+    
+    <!-- Load multiplayer logic -->
+    <script src="src/multiplayer.js"></script>
+    
+    <!-- Load DOOM WASM after Module is configured -->
+    <script src="doom1.js"></script>
+</body>
+</html>

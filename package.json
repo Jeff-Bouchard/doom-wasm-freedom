@@ -1,0 +1,55 @@
+{
+  "name": "doom-wasm-ipfs",
+  "version": "1.0.0",
+  "description": "DOOM WebAssembly for IPFS/IPVM decentralized execution",
+  "main": "ipfs-deploy.js",
+  "scripts": {
+    "deploy": "node ipfs-deploy.js",
+    "serve": "python3 -m http.server 8080",
+    "multiplayer": "python3 -m http.server 8080 --directory .",
+    "ipfs-add": "ipfs add -r .",
+    "ipfs-pin": "ipfs pin add",
+    "test-local": "python3 -m http.server 8080",
+    "test-multiplayer": "node test/multiplayer-test.js"
+  },
+  "keywords": [
+    "doom",
+    "webassembly",
+    "ipfs",
+    "ipvm",
+    "decentralized",
+    "p2p",
+    "blockchain",
+    "distributed-computing"
+  ],
+  "author": "Ustym Ukhman (WASM), id Software (Original)",
+  "license": "GPL-2.0",
+  "dependencies": {
+    "ethers": "^6.7.0",
+    "ipfs-http-client": "^60.0.1",
+    "peerjs": "^1.5.0",
+    "web3": "^4.0.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UstymUkhman/webDOOM"
+  },
+  "ipfs": {
+    "gateway": "https://ipfs.io/ipfs/",
+    "localGateway": "http://localhost:8080/ipfs/",
+    "pinning": true,
+    "compression": true
+  },
+  "ipvm": {
+    "runtime": "wasm",
+    "memory": "512MB",
+    "deterministic": true,
+    "p2p": true
+  }
+}

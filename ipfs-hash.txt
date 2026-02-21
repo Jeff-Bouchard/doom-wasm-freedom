@@ -1,0 +1,17 @@
+# DOOM WASM IPFS Deployment Hash
+# This file will contain the IPFS hash after deployment
+
+# To deploy:
+# 1. Start IPFS daemon: ipfs daemon
+# 2. Run deployment: npm run deploy
+# 3. Hash will be generated and stored here
+
+# Example hash format:
+# QmXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXx
+
+# Access URLs will be:
+# https://ipfs.io/ipfs/<hash>
+# http://localhost:8080/ipfs/<hash>
+# ipfs://<hash>
+
+DEPLOYMENT_PENDING=true

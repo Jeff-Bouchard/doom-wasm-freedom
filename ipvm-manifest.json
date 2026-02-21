@@ -1,0 +1,89 @@
+{
+  "name": "freedoom-wasm-ipvm",
+  "version": "1.0.0",
+  "description": "FreeDoom WebAssembly running on IPVM execution layer - Complete FOSS DOOM replacement",
+  "type": "wasm-application",
+  "runtime": "ipvm",
+  "execution": {
+    "engine": "wasm",
+    "entry": "index.html",
+    "memory": {
+      "initial": "128MB",
+      "maximum": "512MB"
+    },
+    "cpu": {
+      "cores": 1,
+      "architecture": "wasm32"
+    }
+  },
+  "assets": {
+    "wasm": [
+      "doom1.wasm",
+      "doom2.wasm"
+    ],
+    "data": [
+      "doom1.data",
+      "doom2.data"
+    ],
+    "wads": [
+      "freedoom1.wad",
+      "freedoom2.wad"
+    ],
+    "scripts": [
+      "doom1.js",
+      "doom2.js",
+      "index.js"
+    ],
+    "styles": [
+      "index.css"
+    ],
+    "fonts": [
+      "fonts/"
+    ],
+    "images": [
+      "img/"
+    ]
+  },
+  "network": {
+    "p2p": true,
+    "ipfs": true,
+    "protocols": ["webrtc", "websocket"]
+  },
+  "storage": {
+    "persistent": true,
+    "cache": "aggressive",
+    "compression": "gzip"
+  },
+  "security": {
+    "sandbox": true,
+    "permissions": [
+      "canvas",
+      "audio",
+      "keyboard",
+      "mouse",
+      "fullscreen"
+    ]
+  },
+  "ipfs": {
+    "pin": true,
+    "gateway": "auto",
+    "preload": [
+      "doom1.wasm",
+      "doom2.wasm",
+      "doom1.data",
+      "doom2.data"
+    ]
+  },
+  "compute": {
+    "distributed": false,
+    "deterministic": true,
+    "reproducible": true
+  },
+  "metadata": {
+    "author": "Ustym Ukhman (WASM port), FreeDoom Project (Game Assets), id Software (Original Engine)",
+    "license": "GPL-2.0",
+    "tags": ["game", "freedoom", "doom", "wasm", "ipvm", "decentralized", "foss", "open-source"],
+    "category": "entertainment",
+    "rating": "mature"
+  }
+}
