@@ -7,16 +7,15 @@
 
 const fs = require('fs');
 const path = require('path');
-
-// Use dynamic import since ipfs-http-client is an ESM module in newer versions
-const loadIpfs = async () => {
-    const { create } = await import('ipfs-http-client');
-    return create;
-};
+const { create } = require('ipfs-http-client');
 
 class IPFSDoomDeployer {
-    constructor(ipfsClient) {
-        this.ipfs = ipfsClient;
+    constructor() {
+        this.ipfs = create({
+            host: 'localhost',
+            port: 5001,
+            protocol: 'http'
+        });
         this.manifest = JSON.parse(fs.readFileSync('./ipvm-manifest.json', 'utf8'));
         this.deploymentInfo = {
             timestamp: new Date().toISOString(),
@@ -261,15 +260,8 @@ class IPFSDoomDeployer {
 
 // CLI execution
 if (require.main === module) {
-    loadIpfs().then((create) => {
-        const ipfsClient = create({
-            host: 'localhost',
-            port: 5001,
-            protocol: 'http'
-        });
-        const deployer = new IPFSDoomDeployer(ipfsClient);
-        return deployer.deploy();
-    }).catch(console.error);
+    const deployer = new IPFSDoomDeployer();
+    deployer.deploy().catch(console.error);
 }
 
 module.exports = IPFSDoomDeployer;
