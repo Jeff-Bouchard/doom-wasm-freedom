@@ -1,164 +1,198 @@
 # DOOM WASM FreeDOOM Deployment Guide
 
-## 🚀 Quick Setup on Any Computer
+This guide is optimized for operators who want one of two outcomes quickly:
 
-### Prerequisites
-- **Python 3.x** OR **Node.js** (for local web server)
-- Modern web browser (Chrome, Firefox, Safari, Edge)
-- Internet connection (for downloading FreeDOOM assets)
-- **For IPFS deployment**: IPFS node (optional for local testing)
+1. **Play locally now** (`index.html` launcher).
+2. **Publish to IPFS and get a CID** for distribution/IPVM.
 
-### 🪟 Windows Setup
-```cmd
-# Download project files
-git clone <your-repo-url> doom-ipfs
-cd doom-ipfs
+---
 
-# Run Windows setup script
-setup.bat
-```
+## 1) Quick decision
 
-### 🐧 Linux/Mac Setup
+| Goal | Use this section | Time |
+| --- | --- | --- |
+| Local gameplay test | [2) Local play (fast path)](#2-local-play-fast-path) | ~1 minute |
+| Generate IPFS CID + artifacts | [3) Publish to IPFS](#3-publish-to-ipfs) | ~3-10 minutes |
+
+---
+
+## 2) Local play (fast path)
+
+### 2.1 Prerequisites
+
+- Browser: Chrome / Firefox / Edge.
+- Python 3 **or** Node.js.
+
+### 2.2 Start local server
+
+Use one method:
+
 ```bash
-# Download project files
-git clone <your-repo-url> doom-ipfs
-cd doom-ipfs
-
-# Run setup script
-chmod +x setup.sh
+# Method A: project helper (Linux/macOS/Git Bash)
 ./setup.sh
 ```
 
-### Step 1: Download Project Files
 ```bash
-# Clone or download the project
-git clone <your-repo-url> doom-ipfs
-cd doom-ipfs
-```
-
-### Step 2: Download FreeDOOM Assets
-```bash
-# Download FreeDOOM 0.13.0
-wget https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip
-unzip freedoom-0.13.0.zip
-
-# Copy WAD files to project root
-cp freedoom-0.13.0/freedoom1.wad .
-cp freedoom-0.13.0/freedoom2.wad .
-
-# Also copy as doom1.wad and doom2.wad for compatibility
-cp freedoom1.wad doom1.wad
-cp freedoom2.wad doom2.wad
-```
-
-### Step 3: Start Web Server
-```bash
-# Python 3
+# Method B: Python direct
 python3 -m http.server 8080
+```
 
-# Or Python 2
-python -m SimpleHTTPServer 8080
-
-# Or Node.js (if you have it)
+```bash
+# Method C: Node static server
 npx serve -p 8080
 ```
 
-### Step 4: Open in Browser
-Navigate to: `http://localhost:8080/index.html`
+### 2.3 Open launcher
 
-## 🌐 IPFS Deployment - **REAL IMPLEMENTATION**
+Open:
 
-### ✅ **This IS Real IPFS, Not Mocking!**
+```text
+http://localhost:8080/index.html
+```
 
-The project includes a **fully functional IPFS deployment system**:
+### 2.4 Validate local boot
 
-- **`ipfs-deploy.js`**: Real IPFS HTTP client integration
-- **`ipvm-manifest.json`**: IPVM runtime configuration
-- **Connects to**: Local IPFS node (localhost:5001) or public gateways
-- **Generates**: Actual IPFS hashes and deployment configs
-- **Supports**: IPVM (InterPlanetary Virtual Machine) execution
+- Page loads with two tiles: **FreeDOOM Phase 1** and **Phase 2**.
+- Clicking a tile requests `doom1.js` or `doom2.js`.
+- Loader reaches 100% and canvas becomes active.
 
-### Deploy to IPFS Network
+---
+
+## 3) Publish to IPFS
+
+### 3.1 Prerequisites (strict)
+
+- Node.js (LTS recommended).
+- IPFS/Kubo CLI installed and available in PATH.
+- Local IPFS API reachable at `http://127.0.0.1:5001`.
+
+### 3.2 Verify IPFS binary before deploy
+
+In Git Bash:
+
 ```bash
-# 1. Install and start IPFS daemon
-curl -sSL https://dist.ipfs.io/go-ipfs/v0.17.0/go-ipfs_v0.17.0_linux-amd64.tar.gz | tar -xz
-sudo mv go-ipfs/ipfs /usr/local/bin/
+which ipfs
+ipfs version
+```
+
+If `ipfs: command not found`, install Kubo first and re-open terminal so PATH is refreshed.
+
+### 3.3 Start IPFS daemon
+
+```bash
 ipfs init
-ipfs daemon &
-
-# 2. Install Node.js dependencies
-npm install ipfs-http-client
-
-# 3. Deploy to IPFS
-node ipfs-deploy.js
-
-# 4. Access via IPFS gateway
-# https://ipfs.io/ipfs/<generated-hash>/multiplayer.html
+ipfs daemon
 ```
 
-### IPVM Execution
+Keep that terminal open.
+
+### 3.4 Deploy from a second terminal
+
 ```bash
-# Execute via IPVM (InterPlanetary Virtual Machine)
-ipvm run <ipfs-hash>
-ipvm exec --wasm <ipfs-hash>/doom1.wasm
+cd /h/ness.cx/doom-wasm-freedoom
+npm install
+node ipfs-deploy.js
 ```
 
-### What Gets Deployed
-- ✅ **WASM binaries**: `doom1.wasm`, `doom2.wasm`
-- ✅ **Game data**: `doom1.data`, `doom2.data`
-- ✅ **FreeDOOM WADs**: `freedoom1.wad`, `freedoom2.wad`
-- ✅ **Web assets**: HTML, CSS, JS files
-- ✅ **IPVM manifest**: Runtime configuration
-- ✅ **Deployment config**: Generated IPFS hashes and metadata
+### 3.5 Deployment outputs
 
-## 🔧 Configuration
+On success, you get:
 
-### Wallet Configuration
-- Edit `src/privateness-wager.js` to configure wallet endpoints
-- Update network settings for your environment
+- Root CID printed in console.
+- `ipfs-hash.txt` with:
+  - `ROOT_CID=...`
+  - `IPFS_URL=...`
+  - `LOCAL_URL=...`
+- `ipfs-deployment.json` with deployment metadata.
+- `ipvm-deployment.json` with IPVM runtime config.
 
-### IPVM Configuration
-- Edit `ipvm-manifest.json` for IPVM deployment
-- Update asset hashes and metadata
+### 3.6 Open published app
 
-## 🎮 Controls
-- **WASD**: Movement
-- **Mouse**: Look around
-- **Space**: Shoot
-- **Ctrl**: Run
-- **Tab**: Map
-- **Esc**: Menu
-- **Red EXIT GAME button**: Force quit
+Use:
 
-## 🐛 Troubleshooting
+```text
+https://ipfs.io/ipfs/<ROOT_CID>/index.html
+```
 
-### Game Won't Load
-- Check browser console for errors
-- Ensure FreeDOOM WAD files are present
-- Try different browser
+---
 
-### Game Won't Quit
-- Click the red "EXIT GAME" button
-- Refresh the browser page
-- Close browser tab
+## 4) What is included in the IPFS bundle
 
-### Audio Errors
-- Audio files are optional
-- Game will work without sound
-- Errors are suppressed in console
+- `doom1.wasm`, `doom2.wasm`
+- `doom1.data`, `doom2.data`
+- `freedoom1.wad`, `freedoom2.wad`
+- `doom1.js`, `doom2.js`, `index.js`, `index.css`, `index.html`
+- `ipvm-manifest.json`
+- `fonts/`, `img/`
 
-### Canvas Issues
-- Ensure browser supports WebGL
-- Try different browser
-- Check canvas context initialization
+The deploy script validates required files before upload and fails fast if anything is missing.
 
-## 📱 Mobile Support
-- Game works on mobile browsers
-- Touch controls may need adjustment
-- Performance varies by device
+---
 
-## 🔒 Security Notes
-- All assets are client-side
-- Wallet connections use browser APIs
-- No server-side processing required
-- IPFS provides decentralized hosting
+## 5) Troubleshooting (operator-focused)
+
+### 5.1 `ipfs: command not found`
+
+Root cause: Kubo/IPFS CLI is not installed or not in PATH.
+
+Fix:
+
+1. Install Kubo.
+2. Re-open terminal.
+3. Re-run:
+
+```bash
+which ipfs && ipfs version
+```
+
+### 5.2 `ERR_PACKAGE_PATH_NOT_EXPORTED` during `node ipfs-deploy.js`
+
+Root cause: incompatible `ipfs-http-client` resolution.
+
+Fix (already pinned in this repo):
+
+```bash
+rm -rf node_modules package-lock.json
+npm install
+```
+
+Then run:
+
+```bash
+node ipfs-deploy.js
+```
+
+### 5.3 Local game works but IPFS deploy fails to connect
+
+Check API endpoint health:
+
+```bash
+curl http://127.0.0.1:5001/api/v0/version
+```
+
+If unavailable, restart daemon and confirm no firewall block on localhost API.
+
+### 5.4 Launcher loads but no game start
+
+- Confirm `doom1.js` / `doom2.js` return HTTP 200 in network tab.
+- Confirm `.data` files are served from repo root.
+- Confirm browser supports WebGL.
+
+---
+
+## 6) IPVM execution
+
+After obtaining `ROOT_CID`:
+
+```bash
+ipvm run <ROOT_CID>
+ipvm exec --wasm <ROOT_CID>/doom1.wasm
+```
+
+---
+
+## 7) Security notes
+
+- All game assets are client-side static artifacts.
+- No server-side state is required for local play.
+- IPFS content addressing provides immutable package integrity.
