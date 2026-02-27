@@ -109,14 +109,28 @@ class IPFSDoomDeployer {
 
         // Create and upload the complete application directory
         console.log('\n📦 Creating application bundle...');
-        
-        const directoryResult = await this.ipfs.addAll([
+
+        const bundleEntries = [
             { path: 'doom-wasm/', content: '' },
             ...files.filter(f => fs.existsSync(f)).map(file => ({
                 path: `doom-wasm/${file}`,
                 content: fs.readFileSync(file)
             }))
-        ], {
+        ];
+
+        ['fonts', 'img'].forEach((dir) => {
+            if (!fs.existsSync(dir)) return;
+
+            this.getAllFiles(dir).forEach((file) => {
+                const normalized = file.replace(/\\/g, '/');
+                bundleEntries.push({
+                    path: `doom-wasm/${normalized}`,
+                    content: fs.readFileSync(file)
+                });
+            });
+        });
+        
+        const directoryResult = await this.ipfs.addAll(bundleEntries, {
             pin: true,
             cidVersion: 1,
             wrapWithDirectory: true

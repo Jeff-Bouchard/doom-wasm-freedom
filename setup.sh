@@ -42,6 +42,8 @@ echo "🛑 Press Ctrl+C to stop server"
 # Try different Python versions
 if command -v python3 &> /dev/null; then
     python3 -m http.server 8080
+elif command -v python &> /dev/null && python -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)"; then
+    python -m http.server 8080
 elif command -v python &> /dev/null; then
     python -m SimpleHTTPServer 8080
 else
